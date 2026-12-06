@@ -375,7 +375,7 @@
       <div class="panel-box">
         <h3><span>Connettore Sync Esterno (JSON)</span></h3>
         <div class="quick-add">
-          <input type="text" id="syncEndpointUrl" placeholder="URL endpoint JSON (opzionale)..." />
+          <input type="text" id="syncEndpointUrl" value="https://script.google.com/macros/s/AKfycbxREuqGIIiajMoEmZvL9LYcH7uE13lQFpI8gjAgH8_cmPCHf4fNJpoqUvt2FkHDfP8z/exec" placeholder="URL endpoint JSON (opzionale)..." />
           <button class="btn small" onclick="syncFromEndpoint()">Sincronizza da URL</button>
           <textarea id="syncJsonPaste" rows="2" placeholder='Incolla array JSON [{"box":"fapi.firenze@libero.it","sender":"...","subject":"...","preview":"..."}]'></textarea>
           <button class="btn small" onclick="importMessagesJson()">Carica messaggi da JSON</button>
@@ -430,6 +430,7 @@
     const STORAGE_PREFIX = "radarbox_pwa_v1_";
     const ACTIVE_EDITION_KEY = "radarbox_pwa_active";
     const ENDPOINT_KEY = "radarbox_pwa_endpoint";
+    const DEFAULT_ENDPOINT = "https://script.google.com/macros/s/AKfycbxREuqGIIiajMoEmZvL9LYcH7uE13lQFpI8gjAgH8_cmPCHf4fNJpoqUvt2FkHDfP8z/exec";
 
     const ALL_BOXES = [
       "cillovaleria83@gmail.com",
@@ -617,10 +618,14 @@
     function ingestExternalMessages(list) {
       if (!Array.isArray(list)) return;
       for (const item of list) {
-        const box = ALL_BOXES.includes(item.box) ? item.box : "cillovaleria83@gmail.com";
-        const sender = item.sender || "Mittente";
-        const subject = item.subject || "Nuovo messaggio";
-        const preview = item.preview || "";
+        const rawBox = item.box || item.casella || "cillovaleria83@gmail.com";
+        const box = ALL_BOXES.includes(rawBox) ? rawBox : "cillovaleria83@gmail.com";
+        const sender = item.sender || item.mittente || "Mittente";
+        const subject = item.subject || item.oggetto || "Nuovo messaggio";
+        const preview = item.preview || item.anteprima || subject;
+        const rawDate = item.dateLabel || item.data || "Sincronizzato";
+        const dateLabel = String(rawDate).replace("T", " ").slice(0, 16);
+        const status = item.status || item.stato || "Da smistare";
         const combined = `${subject} ${preview}`;
         if (state.messages.some(m => m.subject === subject && m.sender === sender && m.box === box)) continue;
         state.messages.unshift({
@@ -629,8 +634,8 @@
           sender,
           subject,
           preview,
-          dateLabel: item.dateLabel || "Sincronizzato",
-          status: item.status || "Da smistare",
+          dateLabel,
+          status,
           note: item.note || "",
           important: !isPromoOrSpam(combined, box)
         });
@@ -650,7 +655,7 @@
 
     async function syncFromEndpoint() {
       const input = document.getElementById("syncEndpointUrl");
-      const url = (input.value || localStorage.getItem(ENDPOINT_KEY) || "").trim();
+      const url = (input.value || localStorage.getItem(ENDPOINT_KEY) || DEFAULT_ENDPOINT).trim();
       if (!url) return;
       localStorage.setItem(ENDPOINT_KEY, url);
       try {
@@ -856,9 +861,9 @@
     }
 
     function render() {
-      const savedUrl = localStorage.getItem(ENDPOINT_KEY);
+      const savedUrl = localStorage.getItem(ENDPOINT_KEY) || DEFAULT_ENDPOINT;
       const urlInput = document.getElementById("syncEndpointUrl");
-      if (urlInput && savedUrl && !urlInput.value) urlInput.value = savedUrl;
+      if (urlInput && !urlInput.value) urlInput.value = savedUrl;
 
       document.getElementById("editionSelect").value = activeEdition;
       document.getElementById("modeBadge").textContent =
