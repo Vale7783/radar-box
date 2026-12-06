@@ -1,0 +1,17 @@
+{
+  "name": "Radar Box — Plancia Multi-Casella & Agenda",
+  "short_name": "Radar Box",
+  "description": "Plancia unificata per email, agenda senza spam/pushing e tavolo di lavoro.",
+  "start_url": "./radar-box.html",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1d4ed8",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231d4ed8'/%3E%3Ccircle cx='96' cy='96' r='54' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Ccircle cx='96' cy='96' r='16' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

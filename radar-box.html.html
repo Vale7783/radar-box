@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Radar Box — PWA Multi-Casella, Agenda & Tavolo</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #162032;
+      --muted: #5c6b82;
+      --line: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --libero: #7e22ce;
+      --libero-soft: #faf5ff;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    header.top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand { font-weight: 800; font-size: 1.08rem; }
+
+    .mode-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+    }
+
+    .kpi-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+    }
+
+    .controls-bar {
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafbfd;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .btn-group, .pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button, select, input, textarea { font: inherit; }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .btn.small { padding: 4px 8px; font-size: 0.78rem; min-height: 28px; }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      min-height: 30px;
+    }
+    .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 355px;
+      gap: 14px;
+      padding: 14px 16px 20px;
+      align-items: start;
+    }
+
+    .columns-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 12px;
+    }
+
+    .col {
+      background: #eef2f7;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 4px 6px;
+      gap: 6px;
+      word-break: break-word;
+    }
+
+    .badge-count {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.76rem;
+      flex-shrink: 0;
+    }
+
+    .msg-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tag-box {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tag-box.libero { background: var(--libero-soft); color: var(--libero); }
+
+    .tag-status {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+    .tag-status.fatto { background: var(--ok-soft); color: var(--ok); }
+
+    .msg-subject { font-weight: 700; font-size: 0.9rem; }
+    .msg-sender, .msg-preview, .msg-meta { font-size: 0.8rem; color: var(--muted); }
+
+    .detected-date {
+      background: #fef9c3;
+      color: #713f12;
+      border: 1px solid #fde047;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .note-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--accent);
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+    }
+
+    .msg-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+
+    .side-panel, .workspace-section { padding: 0 16px 28px; }
+    .side-panel { padding: 0; display: flex; flex-direction: column; gap: 14px; }
+
+    .panel-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .panel-box h3 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .agenda-item {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      background: #fcfdff;
+    }
+    .agenda-item.done { opacity: 0.65; text-decoration: line-through; }
+    .agenda-date { font-weight: 700; color: var(--accent); font-size: 0.76rem; }
+
+    .quick-add { display: flex; flex-direction: column; gap: 8px; }
+    .quick-add input, .quick-add select, .quick-add textarea {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.84rem;
+      width: 100%;
+    }
+
+    .doc-editor {
+      min-height: 130px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+      font-size: 0.9rem;
+    }
+
+    .sheet-wrap { overflow-x: auto; margin-top: 8px; }
+    table.sheet { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 0.84rem; }
+    table.sheet th, table.sheet td { border: 1px solid var(--line); padding: 6px; }
+    table.sheet th { background: #f1f5f9; text-align: left; }
+    table.sheet td input { width: 100%; border: none; background: transparent; padding: 2px 4px; font-size: 0.84rem; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.86rem;
+    }
+    .check-row.done span { text-decoration: line-through; color: var(--muted); }
+
+    @media (max-width: 900px) {
+      .main-layout { grid-template-columns: 1fr; }
+      .columns-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <span class="brand">Radar Box</span>
+      <span class="mode-badge" id="modeBadge">PWA • 7 Caselle</span>
+    </div>
+    <div class="kpi-strip" id="kpiStrip"></div>
+  </header>
+
+  <div class="controls-bar">
+    <div class="btn-group">
+      <button class="btn active" id="viewByBoxBtn" onclick="setViewMode('box')">Vista Caselle</button>
+      <button class="btn" id="viewByStatusBtn" onclick="setViewMode('status')">Vista Stati</button>
+      <button class="btn" id="radarBtn" onclick="toggleRadar()">Radar: Solo ciò che conta</button>
+      <select class="btn" id="editionSelect" onchange="switchEdition(this.value)">
+        <option value="personal">Uso Personale (7 Indirizzi)</option>
+        <option value="client_demo">Prototipo Vendite / Cliente (Manuale)</option>
+      </select>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn small" onclick="exportBackupJson()">Esporta Backup</button>
+      <button class="btn small" onclick="document.getElementById('importFileInput').click()">Importa Backup</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" onchange="importBackupJson(event)" />
+      <button class="btn small" id="installPwaBtn" style="display:none" onclick="installPwa()">Installa App</button>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="pills" id="boxFilterPills"></div>
+  </div>
+
+  <main class="main-layout">
+    <section class="columns-grid" id="boardGrid"></section>
+
+    <aside class="side-panel">
+      <div class="panel-box">
+        <h3><span>Aggiungi Email in una Casella</span></h3>
+        <div class="quick-add">
+          <select id="inBox">
+            <option value="cillovaleria83@gmail.com">cillovaleria83@gmail.com</option>
+            <option value="prato.firenze.fapipaaf@gmail.com">prato.firenze.fapipaaf@gmail.com</option>
+            <option value="fapipratofirenze@gmail.com">fapipratofirenze@gmail.com</option>
+            <option value="fapi.firenze@libero.it">fapi.firenze@libero.it</option>
+            <option value="edilcontrolsuite.support@gmail.com">edilcontrolsuite.support@gmail.com</option>
+            <option value="cillo.valery1@gmail.com">cillo.valery1@gmail.com</option>
+            <option value="elenanoir2001@gmail.com">elenanoir2001@gmail.com</option>
+          </select>
+          <input type="text" id="inSender" placeholder="Mittente o indirizzo email..." />
+          <input type="text" id="inSubject" placeholder="Oggetto email..." />
+          <input type="datetime-local" id="inDateTime" />
+          <textarea id="inBody" rows="2" placeholder="Testo o sintesi (pushing e spam non entrano in agenda)..."></textarea>
+          <select id="inStatus">
+            <option value="Da smistare">Da smistare</option>
+            <option value="Da fare">Da fare</option>
+            <option value="In attesa">In attesa</option>
+            <option value="Fatto">Fatto</option>
+          </select>
+          <button class="btn primary" onclick="addEmailEntry()">Aggiungi nella casella</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h3>
+          <span>Agenda Digitale (No Spam / Pushing)</span>
+          <span class="badge-count" id="agendaCount">0</span>
+        </h3>
+        <div id="agendaList"></div>
+        <div class="quick-add">
+          <input type="text" id="newEventTitle" placeholder="Nuovo appuntamento / scadenza..." />
+          <input type="datetime-local" id="newEventDate" />
+          <button class="btn primary" onclick="addManualEvent()">Salva in agenda</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h3><span>Connettore Sync Esterno (JSON)</span></h3>
+        <div class="quick-add">
+          <input type="text" id="syncEndpointUrl" placeholder="URL endpoint JSON (opzionale)..." />
+          <button class="btn small" onclick="syncFromEndpoint()">Sincronizza da URL</button>
+          <textarea id="syncJsonPaste" rows="2" placeholder='Incolla array JSON [{"box":"fapi.firenze@libero.it","sender":"...","subject":"...","preview":"..."}]'></textarea>
+          <button class="btn small" onclick="importMessagesJson()">Carica messaggi da JSON</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="workspace-section">
+    <div class="panel-box">
+      <h3>
+        <span>Tavolo di Lavoro (Documento, Foglio / CSV, Checklist)</span>
+        <div class="btn-group">
+          <button class="btn small active" id="tabDocBtn" onclick="setWorkspaceTab('doc')">Documento</button>
+          <button class="btn small" id="tabSheetBtn" onclick="setWorkspaceTab('sheet')">Foglio (CSV)</button>
+          <button class="btn small" id="tabCheckBtn" onclick="setWorkspaceTab('check')">Checklist</button>
+          <button class="btn small" onclick="resetCurrentEdition()">Ripristina base</button>
+        </div>
+      </h3>
+
+      <div id="wsDoc">
+        <div class="btn-group" style="margin-bottom:8px;">
+          <button class="btn small" onclick="formatDoc('bold')"><b>Grassetto</b></button>
+          <button class="btn small" onclick="formatDoc('italic')"><i>Corsivo</i></button>
+          <button class="btn small" onclick="formatDoc('insertUnorderedList')">Elenco</button>
+          <button class="btn small" onclick="exportDocTxt()">Esporta TXT</button>
+        </div>
+        <div class="doc-editor" id="docEditor" contenteditable="true" oninput="saveWorkspaceFromDom()"></div>
+      </div>
+
+      <div id="wsSheet" style="display:none;">
+        <div class="btn-group" style="margin-bottom:8px;">
+          <button class="btn small" onclick="addSheetRow()">+ Nuova riga</button>
+          <button class="btn small" onclick="exportSheetCsv()">Esporta CSV</button>
+        </div>
+        <div class="sheet-wrap">
+          <table class="sheet" id="sheetTable"></table>
+        </div>
+      </div>
+
+      <div id="wsCheck" style="display:none;">
+        <div id="checkList"></div>
+        <div class="btn-group" style="margin-top:10px;">
+          <input type="text" id="newCheckText" placeholder="Nuova voce checklist..." style="border:1px solid var(--line); border-radius:8px; padding:7px 9px; flex:1; min-width:180px;" />
+          <button class="btn small primary" onclick="addChecklistItem()">Aggiungi</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_PREFIX = "radarbox_pwa_v1_";
+    const ACTIVE_EDITION_KEY = "radarbox_pwa_active";
+    const ENDPOINT_KEY = "radarbox_pwa_endpoint";
+
+    const ALL_BOXES = [
+      "cillovaleria83@gmail.com",
+      "prato.firenze.fapipaaf@gmail.com",
+      "fapipratofirenze@gmail.com",
+      "fapi.firenze@libero.it",
+      "edilcontrolsuite.support@gmail.com",
+      "cillo.valery1@gmail.com",
+      "elenanoir2001@gmail.com"
+    ];
+
+    const personalPreset = {
+      viewMode: "box",
+      radarOnly: false,
+      selectedBox: "TUTTE",
+      workspaceTab: "doc",
+      boxes: ALL_BOXES,
+      statuses: ["Da fare", "In attesa", "Da smistare", "Fatto"],
+      messages: [
+        {
+          id: "rb_1",
+          box: "cillovaleria83@gmail.com",
+          sender: "Aletti Editore",
+          subject: "Valeria oggi abbiamo svelato le Stele",
+          preview: "Bollettino poetico dal Federiciano ad Augusta e invito per Torino 2027.",
+          dateLabel: "05/12/2026 19:46",
+          status: "Da fare",
+          note: "Promozione/bollettino escluso da agenda automatica",
+          important: true
+        },
+        {
+          id: "rb_2",
+          box: "cillovaleria83@gmail.com",
+          sender: "GBsoftware",
+          subject: "Informativa settimanale - Settimana n. 49/2026",
+          preview: "Rassegna normative 30 novembre - 4 dicembre: precompilata e detrazioni parti comuni.",
+          dateLabel: "05/12/2026 09:53",
+          status: "Da fare",
+          note: "Verificare normativa parti comuni",
+          important: true
+        },
+        {
+          id: "rb_3",
+          box: "cillovaleria83@gmail.com",
+          sender: "Antonio Pino",
+          subject: "Finisce lunedì mattina: GoHighLevel a metà prezzo",
+          preview: "Offerta promozionale in scadenza lunedì 7 dicembre alle 8:59 (bloccata in agenda).",
+          dateLabel: "05/12/2026 10:01",
+          status: "Da smistare",
+          note: "",
+          important: false
+        }
+      ],
+      agenda: [],
+      docHtml: "<p><b>Radar Box PWA</b></p><p>Tutte le 7 caselle sono attive. Usa Esporta/Importa Backup per spostare o salvare i dati in sicurezza.</p>",
+      sheetRows: [
+        ["Casella", "Oggetto / Attività", "Stato", "Note"],
+        ["cillovaleria83@gmail.com", "Informativa Settimana n. 49/2026", "Da fare", "Normative"]
+      ],
+      checklist: [
+        { id: "rbc_1", text: "Verificare i messaggi su tutte le 7 caselle", done: false },
+        { id: "rbc_2", text: "Esportare un backup JSON di sicurezza", done: false }
+      ]
+    };
+
+    const clientDemoPreset = {
+      viewMode: "box",
+      radarOnly: false,
+      selectedBox: "TUTTE",
+      workspaceTab: "doc",
+      boxes: ALL_BOXES,
+      statuses: ["Da fare", "In attesa", "Da smistare", "Fatto"],
+      messages: [
+        {
+          id: "dm_1",
+          box: "cillovaleria83@gmail.com",
+          sender: "Cliente Demo",
+          subject: "Riunione operativa 12/12 ore 10:30",
+          preview: "Conferma appuntamento del 12/12 alle 10:30 per allineamento.",
+          dateLabel: "Oggi",
+          status: "Da fare",
+          note: "",
+          important: true
+        }
+      ],
+      agenda: [],
+      docHtml: "<p><b>Demo Cliente Radar Box PWA</b></p><p>Inserisci email manualmente su qualsiasi casella per testare stati, agenda e tavolo.</p>",
+      sheetRows: [
+        ["Casella", "Attività", "Stato", "Note"],
+        ["cillovaleria83@gmail.com", "Riunione operativa", "Da fare", "12/12 ore 10:30"]
+      ],
+      checklist: [
+        { id: "dmk_1", text: "Aggiungere una email di prova su una delle 7 caselle", done: false }
+      ]
+    };
+
+    let activeEdition = localStorage.getItem(ACTIVE_EDITION_KEY) || "personal";
+    let state = loadEditionState(activeEdition);
+    let deferredPrompt = null;
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById("installPwaBtn");
+      if (btn) btn.style.display = "inline-flex";
+    });
+
+    async function installPwa() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("installPwaBtn").style.display = "none";
+    }
+
+    function getPreset(edition) {
+      return edition === "client_demo" ? clientDemoPreset : personalPreset;
+    }
+
+    function loadEditionState(edition) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + edition);
+        if (!raw) return structuredClone(getPreset(edition));
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(getPreset(edition)), ...parsed, boxes: ALL_BOXES };
+      } catch {
+        return structuredClone(getPreset(edition));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(ACTIVE_EDITION_KEY, activeEdition);
+      localStorage.setItem(STORAGE_PREFIX + activeEdition, JSON.stringify(state));
+      render();
+    }
+
+    function switchEdition(edition) {
+      activeEdition = edition;
+      state = loadEditionState(edition);
+      saveState();
+    }
+
+    function resetCurrentEdition() {
+      state = structuredClone(getPreset(activeEdition));
+      saveState();
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        edition: activeEdition,
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `radarbox-backup-${activeEdition}.json`;
+      a.click();
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const imported = parsed.data || parsed;
+          if (imported && Array.isArray(imported.messages)) {
+            state = { ...structuredClone(getPreset(activeEdition)), ...imported, boxes: ALL_BOXES };
+            saveState();
+          }
+        } catch {}
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function ingestExternalMessages(list) {
+      if (!Array.isArray(list)) return;
+      for (const item of list) {
+        const box = ALL_BOXES.includes(item.box) ? item.box : "cillovaleria83@gmail.com";
+        const sender = item.sender || "Mittente";
+        const subject = item.subject || "Nuovo messaggio";
+        const preview = item.preview || "";
+        const combined = `${subject} ${preview}`;
+        if (state.messages.some(m => m.subject === subject && m.sender === sender && m.box === box)) continue;
+        state.messages.unshift({
+          id: "sync_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          box,
+          sender,
+          subject,
+          preview,
+          dateLabel: item.dateLabel || "Sincronizzato",
+          status: item.status || "Da smistare",
+          note: item.note || "",
+          important: !isPromoOrSpam(combined, box)
+        });
+      }
+      saveState();
+    }
+
+    function importMessagesJson() {
+      const raw = document.getElementById("syncJsonPaste").value.trim();
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        ingestExternalMessages(Array.isArray(parsed) ? parsed : parsed.messages);
+        document.getElementById("syncJsonPaste").value = "";
+      } catch {}
+    }
+
+    async function syncFromEndpoint() {
+      const input = document.getElementById("syncEndpointUrl");
+      const url = (input.value || localStorage.getItem(ENDPOINT_KEY) || "").trim();
+      if (!url) return;
+      localStorage.setItem(ENDPOINT_KEY, url);
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        ingestExternalMessages(Array.isArray(data) ? data : data.messages);
+      } catch {}
+    }
+
+    function isPromoOrSpam(text, box = "") {
+      if (box === "SPAM" || box === "Promozioni") return true;
+      const promoPatterns = /(sconto|promo|promozion|offerta|metà prezzo|coupon|codice|saldi|black friday|scade il|in scadenza.*offerta|webinar|diretta gratuita|consulenza gratuita|iscrizione gratuita|newsletter|bollettino|digest|autopubblicazione|self publishing)/i;
+      return promoPatterns.test(text);
+    }
+
+    function detectDateHint(text, explicitIso, box = "") {
+      if (explicitIso) {
+        return { label: `Data/ora impostata: ${explicitIso.replace("T", " ")}`, isoDate: explicitIso };
+      }
+      if (isPromoOrSpam(text, box)) return null;
+
+      const dateMatch = text.match(/\b(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{4}-\d{2}-\d{2})\b/);
+      const timeMatch = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+      const keywords = /(appuntamento|riunione|scadenza pagamento|entro il|convocazione|sopralluogo|pagamento|visita|consegna|udienza|versamento)/i.test(text);
+      if (!dateMatch && !keywords) return null;
+
+      let isoDate = "2026-12-08T09:00";
+      if (dateMatch) {
+        const raw = dateMatch[1];
+        if (raw.includes("/")) {
+          const p = raw.split("/");
+          const d = p[0].padStart(2, "0");
+          const m = p[1].padStart(2, "0");
+          const y = p[2] ? (p[2].length === 2 ? "20" + p[2] : p[2]) : "2026";
+          const hh = timeMatch ? timeMatch[1].padStart(2, "0") : "09";
+          const mm = timeMatch ? timeMatch[2] : "00";
+          isoDate = `${y}-${m}-${d}T${hh}:${mm}`;
+        } else {
+          const hh = timeMatch ? timeMatch[1].padStart(2, "0") : "09";
+          const mm = timeMatch ? timeMatch[2] : "00";
+          isoDate = `${raw}T${hh}:${mm}`;
+        }
+      }
+
+      return {
+        label: dateMatch ? `Data rilevata: ${dateMatch[1]}${timeMatch ? " ore " + timeMatch[0] : ""}` : "Possibile scadenza/impegno rilevato",
+        isoDate
+      };
+    }
+
+    function addEmailEntry() {
+      const box = document.getElementById("inBox").value;
+      const sender = document.getElementById("inSender").value.trim() || "Mittente";
+      const subject = document.getElementById("inSubject").value.trim();
+      const dtVal = document.getElementById("inDateTime").value;
+      const body = document.getElementById("inBody").value.trim();
+      const status = document.getElementById("inStatus").value;
+      if (!subject && !body) return;
+
+      const finalSubject = subject || (body.slice(0, 48) + (body.length > 48 ? "..." : ""));
+      const combined = `${finalSubject} ${body}`;
+      const hint = detectDateHint(combined, dtVal, box);
+
+      state.messages.unshift({
+        id: "em_" + Date.now(),
+        box,
+        sender,
+        subject: finalSubject,
+        preview: body || "Messaggio aggiunto nella plancia.",
+        dateLabel: dtVal ? dtVal.replace("T", " ") : "Aggiunta ora",
+        status,
+        note: "",
+        important: Boolean(hint) || status === "Da fare"
+      });
+
+      document.getElementById("inSender").value = "";
+      document.getElementById("inSubject").value = "";
+      document.getElementById("inDateTime").value = "";
+      document.getElementById("inBody").value = "";
+      saveState();
+    }
+
+    function saveMessageToAgenda(msgId) {
+      const m = state.messages.find(x => x.id === msgId);
+      if (!m || isPromoOrSpam(`${m.subject} ${m.preview}`, m.box)) return;
+      const hint = detectDateHint(`${m.subject} ${m.preview}`, null, m.box);
+      state.agenda.unshift({
+        id: "ag_" + Date.now(),
+        title: `${m.subject} [${m.box}]`,
+        when: hint ? hint.isoDate : "2026-12-08T09:00",
+        done: false
+      });
+      saveState();
+    }
+
+    function sendMsgToWorkspace(msgId) {
+      const m = state.messages.find(x => x.id === msgId);
+      if (!m) return;
+      state.workspaceTab = "doc";
+      state.docHtml = `${state.docHtml}<p><br><b>Casella:</b> ${m.box} — <b>${m.subject}</b> (${m.sender})<br>${m.preview}</p>`;
+      state.sheetRows.push([m.box, m.subject, m.status, m.note || m.dateLabel || ""]);
+      saveState();
+      document.querySelector(".workspace-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function setViewMode(mode) { state.viewMode = mode; saveState(); }
+    function toggleRadar() { state.radarOnly = !state.radarOnly; saveState(); }
+    function selectBox(boxName) { state.selectedBox = boxName; saveState(); }
+
+    function updateStatus(msgId, newStatus) {
+      const m = state.messages.find(x => x.id === msgId);
+      if (m) { m.status = newStatus; saveState(); }
+    }
+
+    function editNote(msgId) {
+      const m = state.messages.find(x => x.id === msgId);
+      if (!m) return;
+      const val = prompt("Nota rapida:", m.note || "");
+      if (val !== null) { m.note = val.trim(); saveState(); }
+    }
+
+    function toggleEventDone(evId) {
+      const ev = state.agenda.find(x => x.id === evId);
+      if (ev) { ev.done = !ev.done; saveState(); }
+    }
+
+    function addManualEvent() {
+      const titleEl = document.getElementById("newEventTitle");
+      const dateEl = document.getElementById("newEventDate");
+      if (!titleEl.value.trim()) return;
+      state.agenda.unshift({
+        id: "ag_" + Date.now(),
+        title: titleEl.value.trim(),
+        when: dateEl.value || "2026-12-08T09:00",
+        done: false
+      });
+      titleEl.value = "";
+      dateEl.value = "";
+      saveState();
+    }
+
+    function setWorkspaceTab(tab) { state.workspaceTab = tab; saveState(); }
+
+    function formatDoc(cmd) {
+      document.execCommand(cmd, false, null);
+      saveWorkspaceFromDom();
+    }
+
+    function saveWorkspaceFromDom() {
+      const ed = document.getElementById("docEditor");
+      if (ed) state.docHtml = ed.innerHTML;
+      localStorage.setItem(STORAGE_PREFIX + activeEdition, JSON.stringify(state));
+    }
+
+    function exportDocTxt() {
+      const temp = document.createElement("div");
+      temp.innerHTML = state.docHtml;
+      const blob = new Blob([temp.innerText], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "documento-radarbox.txt";
+      a.click();
+    }
+
+    function addSheetRow() {
+      const cols = state.sheetRows[0]?.length || 4;
+      state.sheetRows.push(new Array(cols).fill(""));
+      saveState();
+    }
+
+    function updateSheetCell(r, c, val) {
+      if (!state.sheetRows[r]) return;
+      state.sheetRows[r][c] = val;
+      localStorage.setItem(STORAGE_PREFIX + activeEdition, JSON.stringify(state));
+    }
+
+    function exportSheetCsv() {
+      const csv = state.sheetRows
+        .map(row => row.map(cell => `"${String(cell || "").replace(/"/g, '""')}"`).join(";"))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "foglio-radarbox.csv";
+      a.click();
+    }
+
+    function addChecklistItem() {
+      const inp = document.getElementById("newCheckText");
+      if (!inp.value.trim()) return;
+      state.checklist.push({ id: "ck_" + Date.now(), text: inp.value.trim(), done: false });
+      inp.value = "";
+      saveState();
+    }
+
+    function toggleCheckItem(id) {
+      const item = state.checklist.find(x => x.id === id);
+      if (item) { item.done = !item.done; saveState(); }
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      const savedUrl = localStorage.getItem(ENDPOINT_KEY);
+      const urlInput = document.getElementById("syncEndpointUrl");
+      if (urlInput && savedUrl && !urlInput.value) urlInput.value = savedUrl;
+
+      document.getElementById("editionSelect").value = activeEdition;
+      document.getElementById("modeBadge").textContent =
+        activeEdition === "client_demo" ? "PWA • Demo Cliente" : "PWA • 7 Caselle";
+
+      document.getElementById("viewByBoxBtn").classList.toggle("active", state.viewMode === "box");
+      document.getElementById("viewByStatusBtn").classList.toggle("active", state.viewMode === "status");
+      document.getElementById("radarBtn").classList.toggle("active", state.radarOnly);
+
+      const toDoCount = state.messages.filter(m => m.status === "Da fare").length;
+      const waitingCount = state.messages.filter(m => m.status === "In attesa").length;
+      const openEvents = state.agenda.filter(e => !e.done).length;
+
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi">Caselle: <strong>${state.boxes.length}</strong></div>
+        <div class="kpi">Da fare: <strong>${toDoCount}</strong></div>
+        <div class="kpi">In attesa: <strong>${waitingCount}</strong></div>
+        <div class="kpi">Agenda: <strong>${openEvents}</strong></div>
+      `;
+
+      document.getElementById("boxFilterPills").innerHTML = ["TUTTE", ...state.boxes].map(b => `
+        <button class="pill ${state.selectedBox === b ? "active" : ""}" onclick="selectBox('${b}')">
+          ${b === "TUTTE" ? "Tutte (7)" : b}
+        </button>
+      `).join("");
+
+      const filtered = state.messages.filter(m => {
+        if (state.selectedBox !== "TUTTE" && m.box !== state.selectedBox) return false;
+        if (state.radarOnly && !m.important && !detectDateHint(`${m.subject} ${m.preview}`, null, m.box) && m.status === "Fatto") return false;
+        return true;
+      });
+
+      const groups = state.viewMode === "box"
+        ? (state.selectedBox === "TUTTE" ? state.boxes : [state.selectedBox])
+        : state.statuses;
+
+      document.getElementById("boardGrid").innerHTML = groups.map(groupName => {
+        const items = filtered.filter(m => state.viewMode === "box" ? m.box === groupName : m.status === groupName);
+        return `
+          <div class="col">
+            <div class="col-header">
+              <span>${groupName}</span>
+              <span class="badge-count">${items.length}</span>
+            </div>
+            ${items.map(m => {
+              const hint = detectDateHint(`${m.subject} ${m.preview}`, null, m.box);
+              const isFatto = m.status === "Fatto";
+              const isLibero = m.box.includes("libero.it");
+              return `
+                <article class="msg-card">
+                  <div class="msg-top">
+                    <span class="tag-box ${isLibero ? "libero" : ""}">${m.box}</span>
+                    <span class="tag-status ${isFatto ? "fatto" : ""}">${m.status}</span>
+                  </div>
+                  <div class="msg-subject">${m.subject}</div>
+                  <div class="msg-sender">Da: ${m.sender}</div>
+                  <div class="msg-meta">${m.dateLabel || ""}</div>
+                  <div class="msg-preview">${m.preview}</div>
+                  ${hint ? `
+                    <div class="detected-date">
+                      <span>${hint.label}</span>
+                      <button class="btn small primary" onclick="saveMessageToAgenda('${m.id}')">+ Agenda</button>
+                    </div>
+                  ` : ""}
+                  ${m.note ? `<div class="note-box">Nota: ${m.note}</div>` : ""}
+                  <div class="msg-actions">
+                    <select class="btn small" onchange="updateStatus('${m.id}', this.value)">
+                      ${state.statuses.map(st => `<option value="${st}" ${m.status === st ? "selected" : ""}>${st}</option>`).join("")}
+                    </select>
+                    <button class="btn small" onclick="editNote('${m.id}')">Nota</button>
+                    <button class="btn small" onclick="sendMsgToWorkspace('${m.id}')">Al Tavolo</button>
+                  </div>
+                </article>
+              `;
+            }).join("") || `<div class="msg-preview" style="padding:8px;">Nessun messaggio in questa casella al momento.</div>`}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("agendaCount").textContent = openEvents;
+      document.getElementById("agendaList").innerHTML = state.agenda.map(ev => `
+        <div class="agenda-item ${ev.done ? "done" : ""}">
+          <div class="agenda-date">${(ev.when || "").replace("T", " ")}</div>
+          <div>${ev.title}</div>
+          <button class="btn small" style="margin-top:6px;" onclick="toggleEventDone('${ev.id}')">
+            ${ev.done ? "Riapri" : "Completato"}
+          </button>
+        </div>
+      `).join("") || `<div class="msg-preview">Nessun appuntamento reale in agenda.</div>`;
+
+      document.getElementById("tabDocBtn").classList.toggle("active", state.workspaceTab === "doc");
+      document.getElementById("tabSheetBtn").classList.toggle("active", state.workspaceTab === "sheet");
+      document.getElementById("tabCheckBtn").classList.toggle("active", state.workspaceTab === "check");
+
+      document.getElementById("wsDoc").style.display = state.workspaceTab === "doc" ? "block" : "none";
+      document.getElementById("wsSheet").style.display = state.workspaceTab === "sheet" ? "block" : "none";
+      document.getElementById("wsCheck").style.display = state.workspaceTab === "check" ? "block" : "none";
+
+      const ed = document.getElementById("docEditor");
+      if (ed && ed.innerHTML !== state.docHtml) ed.innerHTML = state.docHtml;
+
+      const sheetEl = document.getElementById("sheetTable");
+      if (state.sheetRows.length) {
+        const headers = state.sheetRows[0];
+        const bodyRows = state.sheetRows.slice(1);
+        sheetEl.innerHTML = `
+          <thead><tr>${headers.map((h, c) => `<th><input value="${escapeAttr(h)}" onchange="updateSheetCell(0, ${c}, this.value)" /></th>`).join("")}</tr></thead>
+          <tbody>
+            ${bodyRows.map((row, rIdx) => `
+              <tr>${headers.map((_, c) => `<td><input value="${escapeAttr(row[c] || "")}" onchange="updateSheetCell(${rIdx + 1}, ${c}, this.value)" /></td>`).join("")}</tr>
+            `).join("")}
+          </tbody>
+        `;
+      }
+
+      document.getElementById("checkList").innerHTML = state.checklist.map(item => `
+        <label class="check-row ${item.done ? "done" : ""}">
+          <input type="checkbox" ${item.done ? "checked" : ""} onchange="toggleCheckItem('${item.id}')" />
+          <span>${item.text}</span>
+        </label>
+      `).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
